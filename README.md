@@ -10,7 +10,7 @@ MoBoxGame 系列 Spigot 1.8.8 积分与等级插件。
 - `/points`、`/level`、`/leveladmin` 命令。
 - 文件化等级奖励，使用数据库唯一领取记录防止重复领取。
 - 配置和消息均带中文注释，不使用 Redis。
-- 运行时依赖共享 `MoBoxGame-Lib` 插件；Level JAR 只内嵌 MySQL JDBC 驱动，不打包任何 Lib 类。
+- 运行时依赖共享 `MoBoxGame-Lib` 插件；Level JAR 只内嵌 MySQL JDBC 驱动，不打包任何 Lib 或 SnakeYAML 类。
 
 ## 构建
 
@@ -96,6 +96,6 @@ api.changePointsAsync(player.getUniqueId(), player.getName(), 120L, key,
 - 本插件开发文档：`../Plan/MoBoxGame-Level-开发文档.md`
 ## GitHub Actions 自动构建
 
-- push / pull request：自动执行 Maven 构建、测试，并校验 JAR 不包含 `org/moboxmc/MoBoxGame/Lib/**`。
+- push / pull request：自动执行 Maven 构建、测试，并校验 JAR 不包含 `org/moboxmc/MoBoxGame/Lib/**` 与 `org/yaml/snakeyaml/**`。
 - 推送 `v*` 标签：自动构建并创建 GitHub Release，附加 JAR 和 SHA256SUMS.txt。
 

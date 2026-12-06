@@ -22,11 +22,18 @@ import org.moboxmc.MoBoxGame.Level.Reward.RewardService;
 import org.moboxmc.MoBoxGame.Level.Service.LevelApiService;
 import org.moboxmc.MoBoxGame.Level.Service.PointsService;
 import org.moboxmc.MoBoxGame.Lib.API.LibApi;
+import org.moboxmc.MoBoxGame.Lib.Config.Config;
+import org.moboxmc.MoBoxGame.Lib.Config.YamlConfig;
 import org.moboxmc.MoBoxGame.Lib.Config.YamlConfigService;
 import org.moboxmc.MoBoxGame.Lib.Message.MessageService;
 import org.moboxmc.MoBoxGame.Lib.Message.YamlMessageService;
 import org.moboxmc.MoBoxGame.Lib.Platform.LibLogger;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -65,6 +72,7 @@ public final class MoBoxGameLevel extends JavaPlugin {
                 getServer().getPluginManager().disablePlugin(this);
                 return;
             }
+            prepareLocalTemplates();
             configService = new YamlConfigService(getDataFolder().toPath(),CONFIG_RESOURCE,MESSAGES_RESOURCE);
             settings = LevelSettings.load(configService.getConfig());
             messages = new YamlMessageService(configService.getMessages());
@@ -135,6 +143,7 @@ public final class MoBoxGameLevel extends JavaPlugin {
     }
 
     public void reloadRuntimeConfig() throws Exception {
+        prepareLocalTemplates();
         configService.reload();
         LevelSettings reloaded = LevelSettings.load(configService.getConfig());
         messages = new YamlMessageService(configService.getMessages());
@@ -220,6 +229,40 @@ public final class MoBoxGameLevel extends JavaPlugin {
 
     public boolean isShuttingDown() {
         return shuttingDown;
+    }
+
+    private void prepareLocalTemplates() throws IOException {
+        Path dataDirectory = getDataFolder().toPath().toAbsolutePath().normalize();
+        Files.createDirectories(dataDirectory);
+        Path configPath = dataDirectory.resolve("config.yml");
+        if (!Files.exists(configPath)) {
+            copyResource(CONFIG_RESOURCE,configPath);
+        }
+        Config localConfig = new YamlConfig(configPath);
+        String messagesFile = localConfig.getString("messages.file","messages.yml");
+        Path messagesPath = dataDirectory.resolve(messagesFile).normalize();
+        if (!messagesPath.startsWith(dataDirectory)) {
+            throw new IOException("消息文件必须位于插件数据目录内：" + messagesFile);
+        }
+        if (!Files.exists(messagesPath)) {
+            copyResource(MESSAGES_RESOURCE,messagesPath);
+        }
+    }
+
+    private void copyResource(String resource,Path target) throws IOException {
+        InputStream input = getResource(resource);
+        if (input == null) {
+            throw new IOException("找不到插件资源：" + resource);
+        }
+        Path parent = target.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
+        try {
+            Files.copy(input,target,StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            input.close();
+        }
     }
 
     private void registerCommand(String name,CommandExecutor executor,TabCompleter completer) {

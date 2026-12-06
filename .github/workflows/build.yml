@@ -34,11 +34,15 @@ jobs:
         run: |
           chmod +x mvnw
           ./mvnw -B clean verify
-      - name: Verify JAR does not bundle MoBoxGame-Lib
+      - name: Verify JAR excludes Lib and SnakeYAML
         run: |
           test -f target/MoBoxGame-Level.jar
           if jar tf target/MoBoxGame-Level.jar | grep -q '^org/moboxmc/MoBoxGame/Lib/'; then
             echo "MoBoxGame-Level must not bundle MoBoxGame-Lib classes"
+            exit 1
+          fi
+          if jar tf target/MoBoxGame-Level.jar | grep -q '^org/yaml/snakeyaml/'; then
+            echo "MoBoxGame-Level must not bundle SnakeYAML classes"
             exit 1
           fi
           jar tf target/MoBoxGame-Level.jar | grep -qx 'plugin.yml'
