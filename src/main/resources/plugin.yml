@@ -1,0 +1,28 @@
+name: MoBoxGame-Level
+main: org.moboxmc.MoBoxGame.Level.MoBoxGameLevel
+version: 0.1.0-SNAPSHOT
+description: MoBoxGame 积分、等级、流水与等级奖励插件
+author: MoBoxMC
+load: POSTWORLD
+
+commands:
+  points:
+    description: 查看积分、等级与积分排行榜
+    usage: /points [玩家|top [页码]]
+    aliases: [pts]
+  level:
+    description: 查看等级进度与领取等级奖励
+    usage: /level [玩家|claim|top [页码]]
+    aliases: [lvl]
+  leveladmin:
+    description: 管理玩家积分、等级奖励与重载配置
+    usage: /leveladmin <add|take|set|reload|resetreward> ...
+    permission: moboxgame.level.admin
+
+permissions:
+  moboxgame.level.points.other:
+    description: 允许查看其他在线玩家的积分与等级
+    default: op
+  moboxgame.level.admin:
+    description: 允许使用积分管理命令
+    default: op

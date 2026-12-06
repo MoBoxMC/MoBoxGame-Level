@@ -1,0 +1,97 @@
+# MoBoxGame-Level 主配置模板
+# 本文件首次启动时释放到插件数据目录，之后不会覆盖已有文件。
+# 修改配置后可以执行 /leveladmin reload 热重载；数据库连接与服务器 ID 修改需要重启服务器。
+
+# 配置版本号
+configVersion: 1
+
+# 是否输出调试日志
+debug: false
+
+# 当前服务器 ID，用于 MoBoxGame-Lib 消息通道
+server-id: "level-1"
+
+# MoBoxGame-Lib 跨服协议配置
+protocol:
+  # 协议版本，当前 Lib 为 1
+  version: 1
+  # 消息通道，修改后需要重启相关插件
+  channel: "moboxgame:network"
+
+# 消息文件
+messages:
+  # 相对于插件数据目录，建议保留 messages.yml；修改文件名后需要重启插件
+  file: "messages.yml"
+
+# MySQL 数据库配置
+database:
+  host: "127.0.0.1"
+  port: 3306
+  # 数据库名只能包含字母、数字和下划线
+  database: "moboxgame"
+  username: "root"
+  password: ""
+  # 表前缀，只能包含字母、数字和下划线
+  # 默认会创建：moboxgame_level_players、moboxgame_level_transactions、moboxgame_level_reward_claims
+  table-prefix: "moboxgame_level_"
+  # 建立连接超时，单位毫秒
+  connect-timeout-millis: 5000
+  # 网络读写超时，单位毫秒
+  socket-timeout-millis: 10000
+  # 生产环境建议由数据库启用 TLS 后再改为 true
+  use-ssl: false
+
+# 排行榜与命令相关配置
+command:
+  # /points top 与 /level top 每页显示数量
+  leaderboard-page-size: 10
+  # 单次排行榜查询最多允许返回的数量
+  leaderboard-max-size: 50
+
+# 等级奖励
+rewards:
+  # 玩家升级后是否自动领取已配置奖励
+  # false 时玩家需要执行 /level claim 手动领取
+  auto-claim: false
+
+  definitions:
+    # 键名为奖励要求的等级，必须使用数字字符串
+    # enabled 为 false 时不会发放
+    # commands 会由控制台逐条执行，可用占位符：{player}、{uuid}、{level}
+    # message-key 指向 messages.yml 中的消息键
+    "5":
+      enabled: false
+      name: "5级礼包"
+      message-key: "reward.claimed"
+      commands:
+        - "give {player} diamond 3"
+    "10":
+      enabled: false
+      name: "10级礼包"
+      message-key: "reward.claimed"
+      commands:
+        - "give {player} diamond 5"
+    "20":
+      enabled: false
+      name: "20级礼包"
+      message-key: "reward.claimed"
+      commands:
+        - "give {player} diamond 10"
+    "30":
+      enabled: false
+      name: "30级礼包"
+      message-key: "reward.claimed"
+      commands:
+        - "give {player} diamond 16"
+    "50":
+      enabled: false
+      name: "50级礼包"
+      message-key: "reward.claimed"
+      commands:
+        - "give {player} diamond 32"
+    "100":
+      enabled: false
+      name: "100级礼包"
+      message-key: "reward.claimed"
+      commands:
+        - "give {player} diamond 64"

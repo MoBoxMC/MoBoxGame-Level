@@ -1,0 +1,57 @@
+# MoBoxGame-Level 消息文件
+# 所有玩家可见文本均在此维护，支持 & 颜色代码。
+# 占位符使用大括号，例如 {player}、{points}、{level}。
+
+prefix: "&b[MoBoxGame] &7"
+
+general:
+  player-only: "&c该命令只能由玩家执行。"
+  no-permission: "&c你没有权限执行此操作。"
+  player-not-found: "&c找不到玩家：&f{player}"
+  invalid-number: "&c数字格式不正确：&f{value}"
+  invalid-argument: "&c参数不正确，请检查命令用法。"
+  database-busy: "&e数据正在处理中，请稍后再试。"
+  database-error: "&c数据库操作失败，请联系管理员查看控制台日志。"
+  unknown-subcommand: "&c未知子命令：&f{value}"
+
+points:
+  info: "&b{player} &7的积分：&f{points} &7| 等级：&f{level}"
+  top-header: "&b===== 积分排行榜 第 {page} 页 ====="
+  top-line: "&e#{rank} &f{player} &7- &b{points} 分 &8(Lv.{level})"
+  top-empty: "&7当前排行榜暂无数据。"
+  top-footer: "&7使用 &f/points top {next_page} &7查看下一页。"
+
+level:
+  info: "&b{player} &7的等级：&f{level} &7| 积分：&f{points}/{next_at}"
+  progress: "&7距离 Lv.{next_level} 还需 &f{points_to_next} &7分，当前进度 &f{progress}%"
+  claimable: "&7当前可领取但尚未领取的等级奖励：&f{count} &7个"
+  claim-none: "&7当前没有可领取的等级奖励。"
+  claim-summary: "&a本次已处理 &f{count} &a个等级奖励。"
+  reward-failed: "&c等级奖励 &f{reward} &c发放失败，请联系管理员。"
+  top-header: "&b===== 等级排行榜 第 {page} 页 ====="
+  top-line: "&e#{rank} &f{player} &7- &bLv.{level} &8({points} 分)"
+  top-footer: "&7使用 &f/level top {next_page} &7查看下一页。"
+  level-up: "&a恭喜升级！&f{player} &7已从 &fLv.{old_level} &7提升到 &fLv.{new_level} &7。"
+
+reward:
+  claimed: "&a已领取 &f{reward} &a（Lv.{level}）。"
+
+admin:
+  usage:
+    - "&b===== /leveladmin 管理命令 ====="
+    - "&f/leveladmin add <玩家> <数量> [幂等键]"
+    - "&f/leveladmin take <玩家> <数量> [幂等键]"
+    - "&f/leveladmin set <玩家> <积分> [幂等键]"
+    - "&f/leveladmin reload"
+    - "&f/leveladmin resetreward <玩家> <等级>"
+  add-success: "&a已为 &f{player} &a增加 &f{amount} &a积分，当前 &f{points} &a分，Lv.{level}。"
+  take-success: "&a已从 &f{player} &a扣除 &f{amount} &a积分，当前 &f{points} &a分，Lv.{level}。"
+  set-success: "&a已将 &f{player} &a的积分设置为 &f{points} &a分，Lv.{level}。"
+  insufficient: "&c{player} 的积分不足，当前仅有 &f{points} &c分，本次扣减未执行。"
+  duplicate: "&e该幂等键已经处理过，本次未重复修改积分。当前 &f{points} &a分，Lv.{level}。"
+  zero-change: "&7本次积分没有变化。"
+  reload-success: "&a配置与消息已重新加载。"
+  reload-failed: "&c配置重载失败，请检查控制台日志。"
+  reload-database-note: "&e数据库连接配置与 server-id 修改需要重启服务器后生效。"
+  reset-reward-success: "&a已重置 &f{player} &a的 Lv.{level} 奖励领取记录。"
+  reward-not-found: "&cLv.{level} 没有配置可用的等级奖励。"
