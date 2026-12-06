@@ -1,34 +1,32 @@
 package org.moboxmc.MoBoxGame.Level;
 
 import org.bukkit.Bukkit;
+import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.moboxmc.MoBoxGame.Level.api.LeaderboardEntry;
-import org.moboxmc.MoBoxGame.Level.api.MoBoxGameLevelApi;
-import org.moboxmc.MoBoxGame.Level.api.PointAccount;
-import org.moboxmc.MoBoxGame.Level.api.PointChangeCallback;
-import org.moboxmc.MoBoxGame.Level.api.PointChangeResult;
-import org.moboxmc.MoBoxGame.Level.api.PointsException;
-import org.moboxmc.MoBoxGame.Level.command.LevelAdminCommand;
-import org.moboxmc.MoBoxGame.Level.command.LevelCommand;
-import org.moboxmc.MoBoxGame.Level.command.PointsCommand;
-import org.moboxmc.MoBoxGame.Level.config.LevelSettings;
-import org.moboxmc.MoBoxGame.Level.database.Database;
-import org.moboxmc.MoBoxGame.Level.database.RewardRepository;
-import org.moboxmc.MoBoxGame.Level.level.LevelCalculator;
-import org.moboxmc.MoBoxGame.Level.listener.PlayerJoinListener;
-import org.moboxmc.MoBoxGame.Level.reward.RewardService;
-import org.moboxmc.MoBoxGame.Level.service.PointsService;
+import org.moboxmc.MoBoxGame.Level.API.MoBoxGameLevelApi;
+import org.moboxmc.MoBoxGame.Level.API.PointsException;
+import org.moboxmc.MoBoxGame.Level.Command.LevelAdminCommand;
+import org.moboxmc.MoBoxGame.Level.Command.LevelCommand;
+import org.moboxmc.MoBoxGame.Level.Command.PointsCommand;
+import org.moboxmc.MoBoxGame.Level.Config.LevelSettings;
+import org.moboxmc.MoBoxGame.Level.Database.Database;
+import org.moboxmc.MoBoxGame.Level.Database.RewardRepository;
+import org.moboxmc.MoBoxGame.Level.Level.LevelCalculator;
+import org.moboxmc.MoBoxGame.Level.Listener.PlayerJoinListener;
+import org.moboxmc.MoBoxGame.Level.Reward.RewardService;
+import org.moboxmc.MoBoxGame.Level.Service.LevelApiService;
+import org.moboxmc.MoBoxGame.Level.Service.PointsService;
 import org.moboxmc.MoBoxGame.Lib.Config.YamlConfigService;
 import org.moboxmc.MoBoxGame.Lib.Message.MessageService;
 import org.moboxmc.MoBoxGame.Lib.MoBoxGameLib;
 import org.moboxmc.MoBoxGame.Lib.Platform.LibLogger;
 import org.moboxmc.MoBoxGame.Lib.Spigot.SpigotPlatformAdapter;
 
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -41,7 +39,7 @@ import java.util.logging.Level;
 /**
  * MoBoxGame-Level Spigot 插件入口。
  */
-public final class MoBoxGameLevel extends JavaPlugin implements MoBoxGameLevelApi {
+public final class MoBoxGameLevel extends JavaPlugin {
     private static final String CONFIG_RESOURCE = "moboxgame/level/config.yml";
     private static final String MESSAGES_RESOURCE = "moboxgame/level/messages.yml";
 
@@ -55,6 +53,7 @@ public final class MoBoxGameLevel extends JavaPlugin implements MoBoxGameLevelAp
     private PointsService pointsService;
     private RewardRepository rewardRepository;
     private RewardService rewardService;
+    private LevelApiService apiService;
     private ExecutorService databaseExecutor;
 
     @Override
@@ -77,20 +76,18 @@ public final class MoBoxGameLevel extends JavaPlugin implements MoBoxGameLevelAp
                 platform.getLogger().warn("已将 " + recovered + " 条未完成等级奖励记录标记为可重试");
             }
             pointsService = new PointsService(database,calculator);
+            apiService = new LevelApiService(this,pointsService,calculator);
 
             PointsCommand pointsCommand = new PointsCommand(this);
             LevelCommand levelCommand = new LevelCommand(this);
             LevelAdminCommand adminCommand = new LevelAdminCommand(this);
-            getCommand("points").setExecutor(pointsCommand);
-            getCommand("points").setTabCompleter(pointsCommand);
-            getCommand("level").setExecutor(levelCommand);
-            getCommand("level").setTabCompleter(levelCommand);
-            getCommand("leveladmin").setExecutor(adminCommand);
-            getCommand("leveladmin").setTabCompleter(adminCommand);
+            registerCommand("points",pointsCommand,pointsCommand);
+            registerCommand("level",levelCommand,levelCommand);
+            registerCommand("leveladmin",adminCommand,adminCommand);
             getServer().getPluginManager().registerEvents(new PlayerJoinListener(this),this);
-            getServer().getServicesManager().register(MoBoxGameLevelApi.class,this,this,ServicePriority.Normal);
+            getServer().getServicesManager().register(MoBoxGameLevelApi.class,apiService,this,ServicePriority.Normal);
 
-            platform.getLogger().info("MoBoxGame-Level 已启用，公开 API " + API_VERSION
+            platform.getLogger().info("MoBoxGame-Level 已启用，公开 API " + MoBoxGameLevelApi.API_VERSION
                     + "，MoBoxGame-Lib " + lib.getVersion());
         } catch (Exception e) {
             getLogger().log(Level.SEVERE,"MoBoxGame-Level 初始化失败",e);
@@ -221,117 +218,21 @@ public final class MoBoxGameLevel extends JavaPlugin implements MoBoxGameLevelAp
         sender.sendMessage(message(key,placeholders));
     }
 
-    @Override
-    public String getApiVersion() {
-        return API_VERSION;
+    public MoBoxGameLevelApi getApiService() {
+        return apiService;
     }
 
-    @Override
-    public org.moboxmc.MoBoxGame.Level.api.LevelProgress getProgress(long points) {
-        return calculator.progress(points);
+    public boolean isShuttingDown() {
+        return shuttingDown;
     }
 
-    @Override
-    public PointAccount getAccount(UUID playerId) throws PointsException {
-        return pointsService.getAccount(playerId);
-    }
-
-    @Override
-    public PointChangeResult changePoints(UUID playerId,String playerName,long amount,String transactionKey,
-                                          String reason,String source) throws PointsException {
-        PointChangeResult result = pointsService.changePoints(playerId,playerName,amount,
-                transactionKey,reason,source);
-        afterPointChange(result);
-        return result;
-    }
-
-    @Override
-    public PointChangeResult setPoints(UUID playerId,String playerName,long targetPoints,String transactionKey,
-                                       String reason,String source) throws PointsException {
-        PointChangeResult result = pointsService.setPoints(playerId,playerName,targetPoints,
-                transactionKey,reason,source);
-        afterPointChange(result);
-        return result;
-    }
-
-    @Override
-    public void changePointsAsync(final UUID playerId,final String playerName,final long amount,
-                                  final String transactionKey,final String reason,final String source,
-                                  final PointChangeCallback callback) {
-        if (callback == null) {
-            throw new IllegalArgumentException("回调不能为空");
+    private void registerCommand(String name,CommandExecutor executor,TabCompleter completer) {
+        PluginCommand command = getCommand(name);
+        if (command == null) {
+            throw new IllegalStateException("plugin.yml 缺少命令：" + name);
         }
-        ExecutorService executor = databaseExecutor;
-        if (executor == null || shuttingDown) {
-            callback.onFailure(new IllegalStateException("插件尚未完成初始化或正在停用"));
-            return;
-        }
-        executor.execute(new Runnable() {
-            @Override
-            public void run() {
-                PointChangeResult result;
-                try {
-                    result = changePoints(playerId,playerName,amount,transactionKey,reason,source);
-                } catch (Throwable throwable) {
-                    callback.onFailure(throwable);
-                    return;
-                }
-                try {
-                    callback.onResult(result);
-                } catch (Throwable throwable) {
-                    getLibLogger().error("积分异步回调执行异常",throwable);
-                }
-            }
-        });
-    }
-
-    @Override
-    public List<LeaderboardEntry> getLeaderboard(int limit) throws PointsException {
-        return pointsService.getLeaderboard(limit);
-    }
-
-    @Override
-    public List<LeaderboardEntry> getLeaderboard(int limit,int offset) throws PointsException {
-        return pointsService.getLeaderboard(limit,offset);
-    }
-
-    private void afterPointChange(PointChangeResult result) {
-        if (result == null || !result.isApplied()) {
-            return;
-        }
-        final PointAccount before = result.getAccountBefore();
-        final PointAccount after = result.getAccountAfter();
-        if (before == null || after == null || after.getLevel() <= before.getLevel()) {
-            return;
-        }
-        final UUID playerId = after.getPlayerId();
-        final String playerName = after.getPlayerName();
-        runSync(new Runnable() {
-            @Override
-            public void run() {
-                Player player = Bukkit.getPlayer(playerId);
-                if (player == null) {
-                    return;
-                }
-                Map<String,Object> placeholders = new LinkedHashMap<String,Object>();
-                placeholders.put("player",playerName);
-                placeholders.put("old_level",String.valueOf(before.getLevel()));
-                placeholders.put("new_level",String.valueOf(after.getLevel()));
-                player.sendMessage(message("level.level-up",placeholders));
-            }
-        });
-        if (settings.isRewardAutoClaim()) {
-            final ExecutorService executor = databaseExecutor;
-            if (executor != null && !shuttingDown) {
-                final int level = after.getLevel();
-                executor.execute(new Runnable() {
-                    @Override
-                    public void run() {
-                        rewardService.claimEligible(playerId,playerName,level,false);
-                    }
-                });
-            }
-        }
+        command.setExecutor(executor);
+        command.setTabCompleter(completer);
     }
 
     private static final class LevelThreadFactory implements ThreadFactory {

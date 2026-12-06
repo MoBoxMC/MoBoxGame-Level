@@ -63,7 +63,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 通过 Bukkit 服务管理器获取：
 
 ```java
-MoBoxGameLevelApi api = Bukkit.getServicesManager().load(MoBoxGameLevelApi.class);
+org.moboxmc.MoBoxGame.Level.API.MoBoxGameLevelApi api =
+        Bukkit.getServicesManager().load(org.moboxmc.MoBoxGame.Level.API.MoBoxGameLevelApi.class);
 ```
 
 异步结算示例：
@@ -85,6 +86,8 @@ api.changePointsAsync(player.getUniqueId(), player.getName(), 120L, key,
 ```
 
 同一 `transactionKey` 重复提交只会生效一次。游戏插件应使用 `游戏名:比赛ID:玩家UUID` 这类稳定键。
+
+> 破坏性变更：公开 API 包已从 `org.moboxmc.MoBoxGame.Level.api` 改为 `org.moboxmc.MoBoxGame.Level.API`。消费者应通过 `ServicesManager` 获取接口，不要强转插件主类。
 
 ## 文档
 

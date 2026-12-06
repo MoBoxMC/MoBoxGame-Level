@@ -3,7 +3,7 @@
 # 修改配置后可以执行 /leveladmin reload 热重载；数据库连接与服务器 ID 修改需要重启服务器。
 
 # 配置版本号
-configVersion: 1
+config-version: 1
 
 # 是否输出调试日志
 debug: false

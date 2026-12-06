@@ -1,6 +1,7 @@
 package org.moboxmc.MoBoxGame.Level;
 
 import org.junit.Test;
+import org.moboxmc.MoBoxGame.Level.Config.LevelPermissions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
@@ -16,20 +17,27 @@ import static org.junit.Assert.assertTrue;
  */
 public class ResourceConfigTest {
     @Test
+    @SuppressWarnings("unchecked")
     public void pluginDescriptorIsUsable() {
         Map<String,Object> root = load("plugin.yml");
         assertEquals("MoBoxGame-Level",root.get("name"));
         assertEquals("org.moboxmc.MoBoxGame.Level.MoBoxGameLevel",root.get("main"));
-        assertNotNull(root.get("commands"));
+        Map<String,Object> commands = (Map<String,Object>) root.get("commands");
+        Map<String,Object> permissions = (Map<String,Object>) root.get("permissions");
+        assertNotNull(commands);
+        assertNotNull(permissions);
+        assertTrue(permissions.containsKey(LevelPermissions.ADMIN));
+        assertTrue(permissions.containsKey(LevelPermissions.POINTS_OTHER));
     }
 
     @Test
     public void defaultConfigAndMessagesAreValidYaml() {
         Map<String,Object> config = load("moboxgame/level/config.yml");
         Map<String,Object> messages = load("moboxgame/level/messages.yml");
+        assertEquals(1,config.get("config-version"));
         assertNotNull(config.get("database"));
         assertNotNull(config.get("rewards"));
-        assertNotNull(messages.get("prefix"));
+        assertEquals("&b[MoBoxGame] &r",messages.get("prefix"));
         assertNotNull(messages.get("admin"));
         assertTrue(messages.get("admin") instanceof Map);
     }

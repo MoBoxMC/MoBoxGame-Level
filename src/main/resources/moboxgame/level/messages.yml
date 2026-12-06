@@ -2,7 +2,7 @@
 # 所有玩家可见文本均在此维护，支持 & 颜色代码。
 # 占位符使用大括号，例如 {player}、{points}、{level}。
 
-prefix: "&b[MoBoxGame] &7"
+prefix: "&b[MoBoxGame] &r"
 
 general:
   player-only: "&c该命令只能由玩家执行。"
