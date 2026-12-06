@@ -4,6 +4,7 @@ version: 0.1.0-SNAPSHOT
 description: MoBoxGame 积分、等级、流水与等级奖励插件
 author: MoBoxMC
 load: POSTWORLD
+depend: [MoBoxGame-Lib]
 
 commands:
   points:

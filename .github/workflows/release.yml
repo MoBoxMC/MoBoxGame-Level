@@ -34,6 +34,16 @@ jobs:
         run: |
           chmod +x mvnw
           ./mvnw -B clean verify
+      - name: Verify JAR does not bundle MoBoxGame-Lib
+        run: |
+          test -f target/MoBoxGame-Level.jar
+          if jar tf target/MoBoxGame-Level.jar | grep -q '^org/moboxmc/MoBoxGame/Lib/'; then
+            echo "MoBoxGame-Level must not bundle MoBoxGame-Lib classes"
+            exit 1
+          fi
+          jar tf target/MoBoxGame-Level.jar | grep -qx 'plugin.yml'
+          jar tf target/MoBoxGame-Level.jar | grep -qx 'com/mysql/jdbc/Driver.class'
+          jar tf target/MoBoxGame-Level.jar | grep -qx 'META-INF/services/java.sql.Driver'
       - name: Create checksums
         run: |
           sha256sum target/MoBoxGame-Level.jar > SHA256SUMS.txt

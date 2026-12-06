@@ -21,11 +21,11 @@ import org.moboxmc.MoBoxGame.Level.Listener.PlayerJoinListener;
 import org.moboxmc.MoBoxGame.Level.Reward.RewardService;
 import org.moboxmc.MoBoxGame.Level.Service.LevelApiService;
 import org.moboxmc.MoBoxGame.Level.Service.PointsService;
+import org.moboxmc.MoBoxGame.Lib.API.LibApi;
 import org.moboxmc.MoBoxGame.Lib.Config.YamlConfigService;
 import org.moboxmc.MoBoxGame.Lib.Message.MessageService;
-import org.moboxmc.MoBoxGame.Lib.MoBoxGameLib;
+import org.moboxmc.MoBoxGame.Lib.Message.YamlMessageService;
 import org.moboxmc.MoBoxGame.Lib.Platform.LibLogger;
-import org.moboxmc.MoBoxGame.Lib.Spigot.SpigotPlatformAdapter;
 
 import java.util.Map;
 import java.util.UUID;
@@ -47,8 +47,8 @@ public final class MoBoxGameLevel extends JavaPlugin {
     private volatile LevelSettings settings;
     private volatile boolean shuttingDown;
     private YamlConfigService configService;
-    private SpigotPlatformAdapter platform;
-    private MoBoxGameLib lib;
+    private LibApi lib;
+    private volatile MessageService messages;
     private Database database;
     private PointsService pointsService;
     private RewardRepository rewardRepository;
@@ -59,13 +59,17 @@ public final class MoBoxGameLevel extends JavaPlugin {
     @Override
     public void onEnable() {
         try {
+            lib = Bukkit.getServicesManager().load(LibApi.class);
+            if (lib == null) {
+                getLogger().severe("MoBoxGame-Lib 未加载，MoBoxGame-Level 无法启动");
+                getServer().getPluginManager().disablePlugin(this);
+                return;
+            }
             configService = new YamlConfigService(getDataFolder().toPath(),CONFIG_RESOURCE,MESSAGES_RESOURCE);
             settings = LevelSettings.load(configService.getConfig());
-            platform = new SpigotPlatformAdapter(this,settings.getServerId());
-            lib = new MoBoxGameLib(platform,configService);
-            lib.start();
+            messages = new YamlMessageService(configService.getMessages());
 
-            database = new Database(settings.getDatabaseSettings(),platform.getLogger());
+            database = new Database(settings.getDatabaseSettings(),getLibLogger());
             database.initialize();
 
             databaseExecutor = Executors.newSingleThreadExecutor(new LevelThreadFactory());
@@ -73,7 +77,7 @@ public final class MoBoxGameLevel extends JavaPlugin {
             rewardService = new RewardService(this,rewardRepository,databaseExecutor,configService.getConfig());
             int recovered = rewardRepository.recoverPendingClaims();
             if (recovered > 0) {
-                platform.getLogger().warn("已将 " + recovered + " 条未完成等级奖励记录标记为可重试");
+                getLibLogger().warn("已将 " + recovered + " 条未完成等级奖励记录标记为可重试");
             }
             pointsService = new PointsService(database,calculator);
             apiService = new LevelApiService(this,pointsService,calculator);
@@ -87,7 +91,7 @@ public final class MoBoxGameLevel extends JavaPlugin {
             getServer().getPluginManager().registerEvents(new PlayerJoinListener(this),this);
             getServer().getServicesManager().register(MoBoxGameLevelApi.class,apiService,this,ServicePriority.Normal);
 
-            platform.getLogger().info("MoBoxGame-Level 已启用，公开 API " + MoBoxGameLevelApi.API_VERSION
+            getLibLogger().info("MoBoxGame-Level 已启用，公开 API " + MoBoxGameLevelApi.API_VERSION
                     + "，MoBoxGame-Lib " + lib.getVersion());
         } catch (Exception e) {
             getLogger().log(Level.SEVERE,"MoBoxGame-Level 初始化失败",e);
@@ -110,13 +114,7 @@ public final class MoBoxGameLevel extends JavaPlugin {
             }
             databaseExecutor = null;
         }
-        if (platform != null) {
-            platform.getScheduler().cancelAll();
-        }
         getServer().getServicesManager().unregisterAll(this);
-        if (lib != null) {
-            lib.stop();
-        }
         getLogger().info("MoBoxGame-Level 已停用。");
     }
 
@@ -137,14 +135,12 @@ public final class MoBoxGameLevel extends JavaPlugin {
     }
 
     public void reloadRuntimeConfig() throws Exception {
-        String oldServerId = settings.getServerId();
-        lib.reload();
+        configService.reload();
         LevelSettings reloaded = LevelSettings.load(configService.getConfig());
+        messages = new YamlMessageService(configService.getMessages());
         rewardService.reload(configService.getConfig());
         settings = reloaded;
-        if (!oldServerId.equals(reloaded.getServerId())) {
-            platform.getLogger().warn("server-id 已修改为 " + reloaded.getServerId() + "，需要重启服务器后生效");
-        }
+        getLibLogger().info("MoBoxGame-Level 配置与消息已重新加载");
     }
 
     public LevelSettings getSettings() {
@@ -168,16 +164,16 @@ public final class MoBoxGameLevel extends JavaPlugin {
     }
 
     public LibLogger getLibLogger() {
-        return platform.getLogger();
+        return lib.getPlatform().getLogger();
     }
 
     public MessageService getMessages() {
-        return lib.getMessages();
+        return messages;
     }
 
     public void runSync(Runnable task) {
-        if (platform != null && !shuttingDown) {
-            platform.getScheduler().runSync(task);
+        if (!shuttingDown) {
+            Bukkit.getScheduler().runTask(this,task);
         }
     }
 
@@ -203,11 +199,11 @@ public final class MoBoxGameLevel extends JavaPlugin {
     }
 
     public String message(String key,Object... args) {
-        return lib.getMessages().getWithPrefix(key,args);
+        return messages.getWithPrefix(key,args);
     }
 
     public String message(String key,Map<String,?> placeholders) {
-        return lib.getMessages().getWithPrefix(key,placeholders);
+        return messages.getWithPrefix(key,placeholders);
     }
 
     public void send(CommandSender sender,String key,Object... args) {

@@ -43,6 +43,7 @@
             <groupId>org.moboxmc</groupId>
             <artifactId>MoBoxGame-Lib-Spigot</artifactId>
             <version>${moboxgame.lib.version}</version>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.spigotmc</groupId>
@@ -105,8 +106,6 @@
                             <shadedArtifactAttached>false</shadedArtifactAttached>
                             <artifactSet>
                                 <includes>
-                                    <include>org.moboxmc:MoBoxGame-Lib-Core</include>
-                                    <include>org.moboxmc:MoBoxGame-Lib-Spigot</include>
                                     <include>mysql:mysql-connector-java</include>
                                 </includes>
                             </artifactSet>

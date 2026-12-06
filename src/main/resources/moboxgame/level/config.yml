@@ -1,22 +1,11 @@
 # MoBoxGame-Level 主配置模板
 # 本文件首次启动时释放到插件数据目录，之后不会覆盖已有文件。
-# 修改配置后可以执行 /leveladmin reload 热重载；数据库连接与服务器 ID 修改需要重启服务器。
+# 修改配置后可以执行 /leveladmin reload 热重载；数据库连接与表前缀修改需要重启服务器。
 
 # 配置版本号
 config-version: 1
 
-# 是否输出调试日志
-debug: false
-
-# 当前服务器 ID，用于 MoBoxGame-Lib 消息通道
-server-id: "level-1"
-
-# MoBoxGame-Lib 跨服协议配置
-protocol:
-  # 协议版本，当前 Lib 为 1
-  version: 1
-  # 消息通道，修改后需要重启相关插件
-  channel: "moboxgame:network"
+# MoBoxGame-Lib 的 server-id、协议版本和消息通道由共享 Lib 插件配置维护。
 
 # 消息文件
 messages:

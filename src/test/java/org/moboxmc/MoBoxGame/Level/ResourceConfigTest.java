@@ -6,9 +6,11 @@ import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 import java.io.InputStream;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -24,8 +26,11 @@ public class ResourceConfigTest {
         assertEquals("org.moboxmc.MoBoxGame.Level.MoBoxGameLevel",root.get("main"));
         Map<String,Object> commands = (Map<String,Object>) root.get("commands");
         Map<String,Object> permissions = (Map<String,Object>) root.get("permissions");
+        List<?> depend = (List<?>) root.get("depend");
         assertNotNull(commands);
         assertNotNull(permissions);
+        assertNotNull(depend);
+        assertTrue(depend.contains("MoBoxGame-Lib"));
         assertTrue(permissions.containsKey(LevelPermissions.ADMIN));
         assertTrue(permissions.containsKey(LevelPermissions.POINTS_OTHER));
     }
@@ -35,6 +40,7 @@ public class ResourceConfigTest {
         Map<String,Object> config = load("moboxgame/level/config.yml");
         Map<String,Object> messages = load("moboxgame/level/messages.yml");
         assertEquals(1,config.get("config-version"));
+        assertFalse(config.containsKey("server-id"));
         assertNotNull(config.get("database"));
         assertNotNull(config.get("rewards"));
         assertEquals("&b[MoBoxGame] &r",messages.get("prefix"));

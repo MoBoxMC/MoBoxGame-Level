@@ -52,6 +52,6 @@ admin:
   zero-change: "&7本次积分没有变化。"
   reload-success: "&a配置与消息已重新加载。"
   reload-failed: "&c配置重载失败，请检查控制台日志。"
-  reload-database-note: "&e数据库连接配置与 server-id 修改需要重启服务器后生效。"
+  reload-database-note: "&e数据库连接配置与表前缀修改需要重启服务器后生效。"
   reset-reward-success: "&a已重置 &f{player} &a的 Lv.{level} 奖励领取记录。"
   reward-not-found: "&cLv.{level} 没有配置可用的等级奖励。"

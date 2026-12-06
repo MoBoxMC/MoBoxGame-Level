@@ -10,7 +10,7 @@ MoBoxGame 系列 Spigot 1.8.8 积分与等级插件。
 - `/points`、`/level`、`/leveladmin` 命令。
 - 文件化等级奖励，使用数据库唯一领取记录防止重复领取。
 - 配置和消息均带中文注释，不使用 Redis。
-- 打包时内嵌 `MoBoxGame-Lib-Core`、`MoBoxGame-Lib-Spigot` 与 MySQL JDBC 驱动。
+- 运行时依赖共享 `MoBoxGame-Lib` 插件；Level JAR 只内嵌 MySQL JDBC 驱动，不打包任何 Lib 类。
 
 ## 构建
 
@@ -30,11 +30,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 
 ## 部署
 
-1. 将 JAR 放入 Spigot 1.8.8 服务器的 `plugins` 目录。
-2. 启动一次服务器，生成 `plugins/MoBoxGame-Level/config.yml` 与 `messages.yml`。
-3. 修改 MySQL 连接配置。
-4. 重启服务器，插件会自动检查并创建三张表。
-5. 在 `config.yml` 的 `rewards.definitions` 中启用或新增等级奖励。
+1. 将 `MoBoxGame-Lib-Spigot-*.jar` 放入 Spigot 1.8.8 服务器的 `plugins` 目录。
+2. 将 `MoBoxGame-Level.jar` 放入同一 `plugins` 目录。
+3. 启动一次服务器，生成 `plugins/MoBoxGame-Lib/config.yml`、`plugins/MoBoxGame-Level/config.yml` 与 `messages.yml`。
+4. 修改 Level 的 MySQL 连接配置；共享 Lib 的 `server-id` 在 `plugins/MoBoxGame-Lib/config.yml` 维护。
+5. 重启服务器，插件会自动检查并创建三张表。
+6. 在 Level 的 `config.yml` 中启用或新增等级奖励。
 
 数据库表默认名：
 
@@ -95,6 +96,6 @@ api.changePointsAsync(player.getUniqueId(), player.getName(), 120L, key,
 - 本插件开发文档：`../Plan/MoBoxGame-Level-开发文档.md`
 ## GitHub Actions 自动构建
 
-- push / pull request：自动执行 Maven 构建和测试。
-- 推送 * 标签：自动构建并创建 GitHub Release，附加 JAR 和 SHA256SUMS.txt。
+- push / pull request：自动执行 Maven 构建、测试，并校验 JAR 不包含 `org/moboxmc/MoBoxGame/Lib/**`。
+- 推送 `v*` 标签：自动构建并创建 GitHub Release，附加 JAR 和 SHA256SUMS.txt。
 
